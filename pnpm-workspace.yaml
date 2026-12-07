@@ -1,0 +1,10 @@
+# Single-package repo; this file only carries pnpm settings.
+peerDependencyRules:
+  allowedVersions:
+    # Pulled in by Blueprint's legacy Popover, which we don't use (see docs/UI_DESIGN.md).
+    react-popper>react: "19"
+    react-popper>react-dom: "19"
+onlyBuiltDependencies:
+  - "@biomejs/biome"
+  - "@tailwindcss/oxide"
+  - esbuild

@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members = ["src-tauri", "crates/uvd-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.92"
+
+[workspace.dependencies]
+uvd-core = { path = "crates/uvd-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["process", "io-util", "rt-multi-thread", "macros", "time", "sync"] }
+tracing = "0.1"
+semver = "1"
+which = "8"
+dunce = "1"
+tempfile = "3"
+# tauri-specta is still a release candidate. These three versions must move together.
+specta = { version = "=2.0.0-rc.28", features = ["derive"] }
+tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
+specta-typescript = "0.0.15"
+
+[profile.dev]
+incremental = true
+
+# Size-optimised release profile (from agmmnn/tauri-ui / tiktoka-studio-app-tauri-ui).
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+# NOT panic = "abort" (the templates use it): a panic in one background task must not kill the whole app.

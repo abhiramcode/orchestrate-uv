@@ -1,0 +1,49 @@
+/*
+ * Map Blueprint (bp6-) visuals onto our tokens from globals.css.
+ * Imported into the `blueprint` cascade layer, so Tailwind utilities still win.
+ */
+.bp6-tree {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.bp6-tree-node-content {
+  height: 28px;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.bp6-tree-node-content:hover {
+  background-color: var(--accent);
+}
+
+.bp6-tree-node.bp6-tree-node-selected > .bp6-tree-node-content {
+  background-color: color-mix(in oklch, var(--primary) 15%, transparent);
+  color: var(--foreground);
+}
+
+.bp6-tree-node.bp6-tree-node-selected > .bp6-tree-node-content .bp6-icon,
+.bp6-tree-node.bp6-tree-node-selected > .bp6-tree-node-content svg {
+  color: var(--primary);
+}
+
+.bp6-tree-node-caret,
+.bp6-tree-node-icon {
+  color: var(--muted-foreground);
+}
+
+.bp6-dark .bp6-tree,
+.bp6-dark.bp6-tree {
+  background: transparent;
+}
+
+/* Hotkeys help dialog: keep it on our surface colors */
+.bp6-hotkey-dialog {
+  font-family: var(--font-sans);
+  border-radius: var(--radius);
+}
+
+.bp6-dark .bp6-dialog,
+.bp6-dark.bp6-dialog {
+  background-color: var(--popover);
+}

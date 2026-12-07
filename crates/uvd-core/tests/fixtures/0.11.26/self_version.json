@@ -1,0 +1,12 @@
+{
+  "package_name": "uv",
+  "version": "0.11.26",
+  "commit_info": {
+    "short_commit_hash": "396ef7ce4",
+    "commit_hash": "396ef7ce44e343095f3a5a5e8bc4b0b670ed0f5b",
+    "commit_date": "2026-06-30",
+    "last_tag": null,
+    "commits_since_last_tag": 0
+  },
+  "target_triple": "x86_64-pc-windows-msvc"
+}

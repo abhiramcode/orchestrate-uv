@@ -1,0 +1,48 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": ["**", "!src-tauri", "!crates", "!target", "!dist", "!src/bindings.ts", "!.temp"]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "antd": "Use the adapters in @/components (docs/UI_DESIGN.md → Wrapping rule).",
+              "@ant-design/cssinjs": "Only src/theme may use this.",
+              "@ant-design/icons": "Use lucide-react icons only.",
+              "@blueprintjs/core": "Use the adapters in @/components (docs/UI_DESIGN.md → Wrapping rule).",
+              "@blueprintjs/icons": "Use lucide-react icons only."
+            }
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/components/**", "src/theme/**"],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    },
+    {
+      "includes": ["src/components/ui/**", "src/hooks/**"],
+      "linter": {
+        "rules": {
+          "a11y": "off",
+          "suspicious": { "noArrayIndexKey": "off", "noDocumentCookie": "off" },
+          "correctness": { "useExhaustiveDependencies": "off" },
+          "security": { "noDangerouslySetInnerHtml": "off" }
+        }
+      }
+    }
+  ]
+}
