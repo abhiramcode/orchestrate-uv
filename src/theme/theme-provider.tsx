@@ -14,7 +14,8 @@ import {
  * for all three UI libraries: `dark` (shadcn/Tailwind) and `bp6-dark` (Blueprint).
  * antd is themed in ThemeBridge from `resolvedTheme`.
  *
- * Persisted in localStorage for now. Phase 1.4 moves this to settings.json via the backend.
+ * localStorage is a first-paint cache only; settings.json (backend) is the source of truth,
+ * synced by `useThemeSync` / `useSetThemePersisted` in features/settings/queries.ts.
  */
 export type Theme = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";

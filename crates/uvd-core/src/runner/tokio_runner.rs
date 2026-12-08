@@ -29,6 +29,46 @@ impl CommandRunner for TokioRunner {
     ) -> RunFuture<'a> {
         Box::pin(run(spec, cancel, sink))
     }
+
+    fn launch(&self, spec: CommandSpec) -> Result<(), RunError> {
+        let mut cmd = std::process::Command::new(&spec.program);
+        cmd.args(&spec.args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        if let Some(cwd) = &spec.cwd {
+            cmd.current_dir(cwd);
+        }
+        if let Some(env) = &spec.env {
+            cmd.env_clear();
+            cmd.envs(env.iter().map(|(k, v)| (k.as_os_str(), v.as_os_str())));
+        }
+        for (k, v) in &spec.extra_env {
+            cmd.env(k, v);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // A visible console of its own (PowerShell fallback), detached from our process group.
+            const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+            const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+            cmd.creation_flags(CREATE_NEW_CONSOLE | CREATE_NEW_PROCESS_GROUP);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            cmd.process_group(0);
+        }
+        let mut child = cmd.spawn().map_err(|source| RunError::Spawn {
+            program: spec.program.display().to_string(),
+            source,
+        })?;
+        // Reap it when it exits (no zombie on Unix); never block the caller.
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+        Ok(())
+    }
 }
 
 async fn run(

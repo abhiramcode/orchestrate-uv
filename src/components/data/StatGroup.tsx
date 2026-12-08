@@ -41,7 +41,7 @@ export function StatGroup({ items, loading = false }: { items: readonly StatItem
             key={item.key}
             type="button"
             onClick={item.onClick}
-            className="px-4 py-3 text-left transition-colors hover:bg-accent"
+            className="px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
             {body}
           </button>

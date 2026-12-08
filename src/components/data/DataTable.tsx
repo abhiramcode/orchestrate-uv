@@ -51,7 +51,22 @@ export function DataTable<T extends object>({
         selectedKey != null && String(row[rowKey]) === selectedKey ? "ant-table-row-selected" : ""
       }
       onRow={
-        onRowClick ? (row) => ({ onClick: () => onRowClick(row), className: "cursor-pointer" }) : undefined
+        onRowClick
+          ? (row) => ({
+              onClick: () => onRowClick(row),
+              // Clickable rows are reachable with Tab and open with Enter / Space, like buttons.
+              tabIndex: 0,
+              onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onRowClick(row);
+                }
+              },
+              className:
+                "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+            })
+          : undefined
       }
     />
   );

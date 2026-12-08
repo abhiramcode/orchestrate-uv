@@ -35,7 +35,7 @@ Cross-platform (Windows/macOS/Linux) Tauri 2 desktop app that manages the user's
 - Dev: `pnpm tauri dev`
 - Frontend checks: `pnpm format && pnpm check` (Biome, `tsc -b`, Vitest)
 - Rust checks: `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
-- `cargo test -p uv-desktop` regenerates `src/bindings.ts` (commit it). Toolchain lives on A: (`CARGO_HOME=A:\RustCWorkspace\cargo`, `RUSTUP_HOME=A:\RustCWorkspace\rustup`); never put build caches on C: (nearly full).
+- `cargo test -p orchestrate-uv` regenerates `src/bindings.ts` (commit it). Toolchain lives on A: (`CARGO_HOME=A:\RustCWorkspace\cargo`, `RUSTUP_HOME=A:\RustCWorkspace\rustup`); never put build caches on C: (nearly full).
 - Run all checks before saying a task is done. Report failures honestly.
 
 ## Tests

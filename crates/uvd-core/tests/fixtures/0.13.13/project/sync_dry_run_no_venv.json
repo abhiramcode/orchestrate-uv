@@ -1,0 +1,40 @@
+{
+  "schema": {
+    "version": "preview"
+  },
+  "target": "project",
+  "project": {
+    "path": "A:/uvd-fixture-tmp/proj/solo",
+    "workspace": {
+      "path": "A:/uvd-fixture-tmp/proj/solo"
+    }
+  },
+  "sync": {
+    "environment": {
+      "path": "A:/uvd-fixture-tmp/proj/solo/.venv",
+      "python": {
+        "path": "A:/uvd-fixture-tmp/proj/solo/.venv/Scripts/python.exe",
+        "version": "3.14.6",
+        "implementation": "cpython"
+      }
+    },
+    "action": "create",
+    "changes": [
+      {
+        "name": "iniconfig",
+        "version": "2.3.1",
+        "action": "installed"
+      },
+      {
+        "name": "six",
+        "version": "1.17.0",
+        "action": "installed"
+      }
+    ]
+  },
+  "lock": {
+    "path": "A:/uvd-fixture-tmp/proj/solo/uv.lock",
+    "action": "check"
+  },
+  "dry_run": true
+}

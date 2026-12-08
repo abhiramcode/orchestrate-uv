@@ -44,6 +44,7 @@ pub struct FakeRunner {
     rules: Mutex<Vec<Rule>>,
     queue: Mutex<VecDeque<FakeResponse>>,
     calls: Mutex<Vec<CommandSpec>>,
+    delay: Mutex<Option<std::time::Duration>>,
 }
 
 impl FakeRunner {
@@ -63,6 +64,12 @@ impl FakeRunner {
     /// Respond to the next unmatched call with `response` (FIFO).
     pub fn then(self, response: FakeResponse) -> Self {
         self.queue.lock().unwrap().push_back(response);
+        self
+    }
+
+    /// Make every call take `delay` (cancellation still interrupts it). For queueing/cancel tests.
+    pub fn with_delay(self, delay: std::time::Duration) -> Self {
+        *self.delay.lock().unwrap() = Some(delay);
         self
     }
 
@@ -89,6 +96,17 @@ impl FakeRunner {
 }
 
 impl CommandRunner for FakeRunner {
+    fn launch(&self, spec: CommandSpec) -> Result<(), RunError> {
+        self.calls.lock().unwrap().push(spec.clone());
+        match self.respond(&spec) {
+            FakeResponse::SpawnNotFound => Err(RunError::Spawn {
+                program: spec.program.display().to_string(),
+                source: std::io::Error::from(std::io::ErrorKind::NotFound),
+            }),
+            _ => Ok(()),
+        }
+    }
+
     fn run<'a>(
         &'a self,
         spec: CommandSpec,
@@ -99,6 +117,13 @@ impl CommandRunner for FakeRunner {
             self.calls.lock().unwrap().push(spec.clone());
             if cancel.is_cancelled() {
                 return Err(RunError::Cancelled);
+            }
+            let delay = *self.delay.lock().unwrap();
+            if let Some(delay) = delay {
+                tokio::select! {
+                    _ = tokio::time::sleep(delay) => {}
+                    _ = cancel.cancelled() => return Err(RunError::Cancelled),
+                }
             }
             match self.respond(&spec) {
                 FakeResponse::Output(out) => {

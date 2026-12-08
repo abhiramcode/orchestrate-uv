@@ -20,11 +20,11 @@ export function PathText({ path, max = 60, onReveal, className }: PathTextProps)
         </TooltipTrigger>
         <TooltipContent className="max-w-xl break-all font-mono">{path}</TooltipContent>
       </Tooltip>
-      <span className="inline-flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+      <span className="inline-flex gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         <button
           type="button"
           aria-label="Copy path"
-          className="text-muted-foreground hover:text-foreground"
+          className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => void navigator.clipboard?.writeText(path)}
         >
           <Copy className="size-3.5" />
@@ -33,7 +33,7 @@ export function PathText({ path, max = 60, onReveal, className }: PathTextProps)
           <button
             type="button"
             aria-label="Open in file manager"
-            className="text-muted-foreground hover:text-foreground"
+            className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => onReveal(path)}
           >
             <FolderOpen className="size-3.5" />

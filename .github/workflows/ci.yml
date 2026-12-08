@@ -39,6 +39,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # package.json, Cargo.toml and tauri.conf.json carry the same version (docs/RELEASING.md).
+      - run: node scripts/check-release.mjs
+
       # Frontend
       - run: pnpm biome ci .
       - run: pnpm tsc -b

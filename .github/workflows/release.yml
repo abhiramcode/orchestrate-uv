@@ -1,0 +1,92 @@
+# Builds installers for every OS and attaches them to a DRAFT GitHub release (docs/RELEASING.md).
+# Trigger: push a tag like v0.1.0 (it must match the version in package.json / Cargo.toml / tauri.conf.json).
+#
+# Outputs: Windows NSIS .exe (per-user) + .msi, macOS universal .dmg/.app, Linux AppImage/.deb/.rpm.
+# Updater artifacts (.sig files + latest.json) only when the TAURI_SIGNING_PRIVATE_KEY secret exists.
+# Code signing is off for v0.1; RELEASING.md shows the env lines to add once certificates exist.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the draft release and upload assets
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ""
+          - name: macOS (universal)
+            os: macos-latest
+            args: "--target universal-apple-darwin"
+          - name: Linux
+            os: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.os }}
+    env:
+      # "true" when the updater signing key is configured; secrets can't be used in `if:` directly.
+      HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux system dependencies (Tauri / WebKitGTK 4.1)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Version matches the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node scripts/check-release.mjs "${{ github.ref_name }}"
+
+      - name: Choose build config
+        id: config
+        shell: bash
+        run: |
+          if [ "$HAS_UPDATER_KEY" = "true" ]; then
+            echo "args=${{ matrix.args }} --config src-tauri/tauri.release.conf.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: building without updater artifacts."
+            echo "args=${{ matrix.args }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Orchestrate uv ${{ github.ref_name }}"
+          releaseBody: |
+            Unofficial desktop app for uv; not affiliated with Astral.
+            These builds are not code-signed yet: see the README for the first-launch steps on Windows and macOS.
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: ${{ env.HAS_UPDATER_KEY == 'true' }}
+          args: ${{ steps.config.outputs.args }}

@@ -155,7 +155,12 @@ export default function KitchenSinkPage() {
                     label: "A:\\Code",
                     icon: <FolderOpen />,
                     children: [
-                      { id: "proj-a", label: "uv-desktop-helpers", icon: <FolderGit2 />, secondary: "3.12" },
+                      {
+                        id: "proj-a",
+                        label: "orchestrate-uv-helpers",
+                        icon: <FolderGit2 />,
+                        secondary: "3.12",
+                      },
                       {
                         id: "ws",
                         label: "monorepo (workspace)",

@@ -41,7 +41,7 @@ strip = true
 ## Repository layout
 
 ```text
-uv-desktop/
+orchestrate-uv/
 ├── CLAUDE.md                  # rules for AI coding agents (read first)
 ├── docs/                      # these specs
 ├── package.json  pnpm-lock.yaml  biome.json  vite.config.ts  tsconfig.json

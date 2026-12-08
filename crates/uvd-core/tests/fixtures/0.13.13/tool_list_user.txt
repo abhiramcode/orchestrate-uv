@@ -1,0 +1,4 @@
+crewai v1.15.10
+- crewai
+streamlit v1.59.2
+- streamlit

@@ -6,6 +6,85 @@
 
 ## 0. Progress log
 
+**2026-12-08 (later): Phase 6 passed; Phase 7 (Distribution) prepared within your decisions.**
+
+- Decisions: name later, no GitHub yet, unsigned v0.1, local Windows build allowed (~50 MB Tauri tools on C:).
+- Built: original app icon; bundle metadata (NSIS per-user + MSI, "unofficial" note); `tauri-plugin-updater` behind `check_app_update` / `install_app_update` (placeholders → "not configured"; manual check in Settings → About); `release.yml` (tag → draft release, 3 OSes); `scripts/check-release.mjs`; README, LICENSE (MIT, "uv Desktop contributors"), docs/RELEASING.md.
+- New dependency: `tauri-plugin-updater` (the roadmap's auto-update; Rust-only commands, no frontend permissions).
+- Your steps: RELEASING §1 (repo + key), the name + identifier (§5), screenshots, clean-VM matrix (§3).
+- Checks: 140 Rust + 54 frontend tests; clippy, Biome, `tsc -b`, `check-release.mjs` clean.
+- Renamed to **Orchestrate uv** (`orchestrate-uv`; identifier `io.github.abhiramcode.orchestrate-uv`; repo github.com/abhiramcode/orchestrate-uv, updater endpoint set, signing key still a placeholder). Old `dev.uvdesktop.app` data folders deleted.
+- 7.5 done (after freeing C:; earlier attempts ran out of memory): clean `pnpm tauri build` → `Orchestrate uv_0.1.0_x64-setup.exe` (3.5 MiB) + `…_x64_en-US.msi` (4.7 MiB). NSIS silent install (per-user, `%LOCALAPPDATA%\Orchestrate uv`, Start-menu entry, uninstall registry entry) → app window visible → closed → silent uninstall removes all three. MSI is per-machine and needs the UAC prompt: test by hand.
+- Fix after your MSI test: launched from the MSI's last page, the app got the elevated installer's environment without your `UV_*` variables, so uv showed only its default Python folder (1 version). `env::capture` on Windows now completes the process env from `HKLM…\Session Manager\Environment` + `HKCU\Environment` (process values win; missing vars added; missing PATH entries appended; names logged). Verified with the release exe started without `UV_*` and with a system-only PATH: 3 versions, A: folders. Also added Settings → Diagnostics → **Reload environment** (`reload_environment`; was promised in PLATFORM_SUPPORT.md but missing) and local-time log timestamps. Release build reviewed page by page over the WebView2 DevTools port: no console errors.
+
+**2026-12-08: Phase 5 passed; Phase 6 (Polish) built, awaiting one manual exit run.**
+
+- 6.1 filter box on every table/list; 6.2 uv update check (`uv self update --dry-run`) + sidebar badges + filled Overview stats; 6.3 command palette (Ctrl+K); 6.4 Ctrl+R refreshes the page; 6.5 Settings → Diagnostics (copy debug info, open logs folder); 6.6 window size/position remembered; 6.7 icon empty states; 6.8 keyboard access (table rows, project tree, path buttons), focus rings, readable status colours.
+- New dependencies: `tauri-plugin-log` (log file for "Open logs folder"), `tauri-plugin-window-state` (window persistence). Rust-only; no frontend permissions.
+- Verified with the real uv: update check says "up to date" on 0.13.13; diagnostics lists UV_* names, not values (`tests/e2e_shell.rs`, ignored by default).
+- Checks: 140 Rust + 52 frontend tests; clippy, Biome, `tsc -b` clean.
+
+**2026-12-07 (evening): Phase 4 passed; Phase 5 (Projects) built, awaiting one manual exit run.**
+
+- Core: watched folders + individually added projects (`projects.json`), scanner (depth/excludes from settings, no symlinks, 15 s budget, workspace grouping), pyproject/uv.lock/.venv parsing, status from one `uv sync --dry-run`, sync/lock/add/remove ops, `uv pip list`, open folder/terminal (runner `launch`).
+- UI: Projects page: tree + search on the left; Overview / Dependencies / Environment tabs; Add dependency dialog with live `uv add` preview; remove via ConfirmDialog.
+- New dependency: `tauri-plugin-dialog` / `@tauri-apps/plugin-dialog`: native folder picker for "Add folder…" (only `dialog:allow-open` granted).
+- Checks: 133 Rust + 41 frontend tests; clippy, Biome, `tsc -b` clean.
+- Verified end to end with the real uv (`crates/uvd-core/tests/e2e_projects.rs`, ignored by default; on a throwaway copy): scan, statuses, add/remove (main + dev group), sync of solo and a workspace member, outside-edit detection, lock. All passed in 13 s.
+- **Exit (your step):** Projects → Add folder… → `A:\uvd-fixture-tmp\proj` → `ws-root` (members `a`, `b`) and `solo`; `solo` shows Lock file "Out of date" (true: colorama was added after locking) → on `solo`: Add dependency… `idna` → Remove `idna` → Sync → Environment tab lists packages.
+
+**2026-12-07 (later): Phase 4 exit run 1 found a real bug; fixed, awaiting a re-run.**
+
+- Cause: your cache still holds uv 0.11's buckets (`wheels-v6`, `sdists-v9`, `simple-v21/v24`, `interpreter-v4`) next to 0.13's. `uv cache clean <pkg>` only cleans the current buckets, so colorama's current entries went (22 files) but its old ones stayed, and torch (only in old buckets) gave "no cache entries found". The app was wrongly listing old-bucket entries per package.
+- Verified on a throwaway cache that `uv cache prune` removes exactly those old buckets and the unpacked wheels only they use.
+- Fix: per-package rows now come only from the newest bucket of each kind; everything older is one "left over from older uv versions" total with a **Clean up** button. On your machine that's ~6.4 GiB of 7.4 GiB; 12 packages remain in the table.
+- Checks: 110 Rust + 33 frontend tests; clippy, Biome, `tsc -b` clean.
+- **Re-run (your step):** Cache page → banner shows ~6.4 GiB left over → Clean up → afterwards the banner is gone and the total drops by about that much → remove one listed package (e.g. `pygments`) → its row disappears.
+
+**2026-12-07 (late night): Phase 3 closed; Phase 4 (Cache manager) built, awaiting one manual exit run.**
+
+- Phase 3 exit confirmed by you (ruff install → upgrade → uninstall).
+- Cache page: location (with provenance), total from `uv cache size`, **Clean up** (`uv cache prune`, runs directly), **Clear cache…** and per-package **Remove from cache** (confirmed).
+- Per-package sizes: a read-only walk of the cache (2.5 s for your 7.9 GB; total within 1% of `uv cache size`). On your machine torch is the biggest at ~1.3 GiB; ~0.8 GiB is temporary environments (uvx / `uv run --with`).
+- Settings → **Cache folder**: writes `cache-dir` to your user uv.toml after showing a diff (backup to `uv.toml.bak`), then offers to clear the old folder through uv. On your machine it warns that `UV_CACHE_DIR` wins over uv.toml, so saving there won't move your cache; that's expected.
+- Checks: 110 Rust + 32 frontend tests; clippy, Biome, `tsc -b` clean.
+- **Phase 4 exit (your step):** Cache page → compare "Total size" with `uv cache size --preview-features cache-size` → pick a small package in the table (e.g. `colorama`) → trash icon → Remove from cache → the row disappears and the total drops.
+
+**2026-12-07 (night): Phase 2 closed (default-star fix); Phase 3 (Tools manager) built, awaiting one manual exit run.**
+
+- Phase 2 fix: the default star was lost after pinning an exact patch version, because `find` and `list` name the same install by different paths. Now matched by identity; regression fixture added.
+- Tools: list (receipt + `uv tool list` + `pyvenv.cfg`), "newer version" check (`--outdated`, gated to uv ≥ 0.13.13, with a constraint note), install (with live validated preview) / upgrade one or all / uninstall, PATH warning with `uv tool update-shell`.
+- Displayed commands now quote shell metacharacters (`uv tool install "black[d]>=24"`).
+- Checks: 95 Rust + 26 frontend tests; clippy, Biome, `tsc -b` clean.
+- **Phase 3 exit (your step):** Tools page → Install tool… → `ruff` → see it listed → row menu → Upgrade (Activity should say "Nothing to upgrade"; an `==` pin disables Upgrade by design) → row menu → Uninstall…. Your existing crewai and streamlit should already be listed.
+
+Next up: Phase 4 (Cache manager).
+
+**2026-12-07 (evening): Phase 1 closed; Phase 2 (Python manager) built, awaiting one manual exit run.**
+
+- Phase 1 exit confirmed: `uv self update` ran from the app (0.11.26 → 0.13.13).
+- Capabilities registry (`uv/capabilities.rs`): gates use the oldest *verified* uv version; `UvStatus.capabilities` carries them.
+- Operations can now be **multi-step** (one lock, stop at the first failure, `$ cmd` markers in the log): "install and make default" is one Activity entry.
+- Python: list (merged per install, managed/system, default star), downloads, install / uninstall / make-default ops, Install dialog with a live backend-validated command preview.
+  Verified live against your machine: 3.14.6 (default), 3.12.13, 3.11.15 (+2 paths); the downloads list loads.
+- uv 0.13 quirk found: `python list` prints the bin-dir executable as a path **relative to uv's cwd**. Handled and covered by fixtures for 0.11.26 and 0.13.13 (usernames anonymized).
+- Checks: 76 Rust + 20 frontend tests; clippy, Biome, `tsc -b` clean.
+- **Phase 2 exit (your step):** Python page → Install Python… → e.g. `3.13` with "Make it the default" → watch Activity → row menu → Uninstall… on 3.13 → then "Make default" on 3.14.6 to restore your previous default.
+
+Next up: Phase 3 (Tools manager: receipts + `uv tool list` text parser with fixtures).
+
+**2026-12-07 (later): Phase 1 tasks 1.4–1.8 done; exit check verified except one live `uv self update`.**
+
+- The Overview shows uv 0.11.26 plus a **Locations** list with provenance. The cache dir is the real
+  `A:\PythonWorkspace\uv_cache`, labeled `UV_CACHE_DIR`, and Python installs are labeled `UV_PYTHON_INSTALL_DIR`.
+- New backend pieces: settings store (`settings.json`), OperationManager (queue, cancel, batched output, `history.json`), typed `opEventPayload` event, `get_uv_dirs`, `uv_self_update`, `uv_install`.
+- New frontend pieces: Activity bar + non-modal bottom drawer + Activity page, invalidation map, completion toasts, "Update uv" (confirm + exact command), onboarding (Steps → installer → verify), Settings (persisted theme, uv path override, auto-open Activity).
+- Checks: 56 Rust tests + 19 frontend tests (including a `mockIPC` drawer test that streams events) pass; clippy `-D warnings`, Biome and `tsc -b` are clean.
+- **Disk:** a linker failure (LNK1318) was caused by A: having only 373 MB free; `target/` was 5.8 GB. Dev builds now skip debug info for dependencies (`[profile.dev.package."*"] debug = false`) and keep line tables only for our crates: `target/` is now 1.7 GB.
+- To finish the Phase 1 exit check: click **Update uv** once and watch the live output in the Activity drawer. I didn't run it myself because it changes your installed uv.
+
+Next up: capabilities registry, the debug-panel battery, then Phase 2 (Python manager).
+
 **2026-12-07: Phase 0 done (CI written, not yet run); Phase 1 tasks 1.1–1.3 done, 1.7/1.8 partial.** Details in the status table of `docs/ROADMAP.md`.
 
 - The app launches with `pnpm tauri dev` and the Overview shows the **real** uv from the Rust backend

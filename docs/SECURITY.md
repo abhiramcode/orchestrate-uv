@@ -22,7 +22,8 @@
 ## Tauri hardening
 
 - Capabilities: only the custom commands, plus `dialog:allow-open` (folder picker), `opener` for http(s) URLs
-  in About, `log`, and `updater` (Phase 7). **Do not enable `tauri-plugin-shell`** or `fs` plugin scopes for the frontend.
+  in About, `log`, and `updater` (Phase 7). `tauri-plugin-log` and `tauri-plugin-window-state` are used from Rust only
+  and grant the frontend nothing. **Do not enable `tauri-plugin-shell`** or `fs` plugin scopes for the frontend.
 - Strict CSP: `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:`. No remote content loaded.
 - No `dangerousRemoteDomainIpcAccess`, no remote URLs in the webview. Keep tauri-ui's `external-link-guard` battery so every
   external link opens in the system browser, never inside the app window.

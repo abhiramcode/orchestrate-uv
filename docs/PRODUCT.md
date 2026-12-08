@@ -1,4 +1,4 @@
-# Product: uv Desktop (working name)
+# Product: Orchestrate uv
 
 > Working name. "uv" is an Astral project; before any public release, either get permission or pick a
 > name that does not imply it is official (e.g. "Ultraviolet", "Venvy", "PyDock"). The app must say

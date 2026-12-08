@@ -1,6 +1,6 @@
 [package]
 name = "uvd-core"
-description = "All uv Desktop logic: uv integration, process running, services. No Tauri dependency."
+description = "All Orchestrate uv logic: uv integration, process running, services. No Tauri dependency."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -23,6 +23,8 @@ semver.workspace = true
 which.workspace = true
 dunce.workspace = true
 specta = { workspace = true, optional = true }
+toml = "1"
+toml_edit = "0.25"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
@@ -30,6 +32,7 @@ windows-sys = { version = "0.61", features = [
   "Win32_System_JobObjects",
   "Win32_System_Threading",
   "Win32_Security",
+  "Win32_System_Registry",
 ] }
 
 [target.'cfg(unix)'.dependencies]

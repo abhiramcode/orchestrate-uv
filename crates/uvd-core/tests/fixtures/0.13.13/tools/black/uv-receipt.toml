@@ -1,0 +1,10 @@
+[tool]
+requirements = [
+    { name = "black", extras = ["colorama"], specifier = ">=24,<26" },
+    { name = "rich" },
+]
+python = "3.12"
+entrypoints = [
+    { name = "black", install-path = "A:/uvd-fixture-tmp/bin/black.exe", from = "black" },
+    { name = "blackd", install-path = "A:/uvd-fixture-tmp/bin/blackd.exe", from = "black" },
+]

@@ -1,4 +1,4 @@
-import { formatBytes, truncateMiddle } from "./format";
+import { formatBytes, formatDuration, truncateMiddle } from "./format";
 
 describe("formatBytes", () => {
   it("uses binary units with one decimal", () => {
@@ -28,5 +28,20 @@ describe("truncateMiddle", () => {
     expect(out).toHaveLength(40);
     expect(out).toContain("…");
     expect(out.endsWith("python.exe")).toBe(true);
+  });
+});
+
+describe("formatDuration", () => {
+  it("formats short, medium and long spans", () => {
+    expect(formatDuration(0, 400)).toBe("0.4 s");
+    expect(formatDuration(0, 12_300)).toBe("12 s");
+    expect(formatDuration(0, 185_000)).toBe("3 m 05 s");
+    expect(formatDuration(0, 3_720_000)).toBe("1 h 02 m");
+  });
+
+  it("returns a dash when a timestamp is missing or reversed", () => {
+    expect(formatDuration(null, 5)).toBe("—");
+    expect(formatDuration(10, null)).toBe("—");
+    expect(formatDuration(10, 5)).toBe("—");
   });
 });

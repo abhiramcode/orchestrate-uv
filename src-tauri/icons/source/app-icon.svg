@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- App icon source. Regenerate every size with: pnpm tauri icon src-tauri/icons/source/app-icon.svg -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2540"/>
+      <stop offset="1" stop-color="#14121f"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a48bff"/>
+      <stop offset="1" stop-color="#7653f0"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <!-- three stacked layers: Python versions, tools, projects -->
+  <path d="M512 668 L272 556 L340 524 L512 604 L684 524 L752 556 Z" fill="#4c3fa0"/>
+  <path d="M512 568 L272 456 L340 424 L512 504 L684 424 L752 456 Z" fill="#6a55d6"/>
+  <path d="M512 252 L752 364 L512 476 L272 364 Z" fill="url(#top)"/>
+  <path d="M512 476 L752 364 L752 384 L512 496 L272 384 L272 364 Z" fill="#5b45c8"/>
+</svg>

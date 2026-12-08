@@ -34,6 +34,9 @@
   --ring: oklch(0.55 0.2 290 / 60%);
   --success: oklch(0.6 0.15 150);
   --warning: oklch(0.75 0.15 75);
+  /* Status colours for small text (≥ 4.5:1 on the background); the base tokens are for icons and tints. */
+  --success-text: oklch(0.45 0.13 150);
+  --warning-text: oklch(0.5 0.12 65);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.55 0.2 290);
@@ -68,6 +71,8 @@
   --ring: oklch(0.68 0.17 290 / 60%);
   --success: oklch(0.7 0.15 150);
   --warning: oklch(0.8 0.15 75);
+  --success-text: oklch(0.8 0.14 150);
+  --warning-text: oklch(0.86 0.13 80);
   --sidebar: oklch(0.19 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.68 0.17 290);
@@ -105,6 +110,8 @@
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -141,8 +148,9 @@ body,
 body {
   overflow: hidden;
 }
+/* Height comes from the layout (flex-1 above the Activity bar). */
 [data-ui-scroll-container] {
-  height: 100dvh;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: none;

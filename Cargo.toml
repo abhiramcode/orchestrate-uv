@@ -24,8 +24,13 @@ specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 specta-typescript = "0.0.15"
 
+# Lean debug info: full PDBs for Tauri's ~400 deps made target/ ~6 GB (the dev drive is small).
 [profile.dev]
 incremental = true
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 # Size-optimised release profile (from agmmnn/tauri-ui / tiktoka-studio-app-tauri-ui).
 [profile.release]

@@ -3,18 +3,72 @@
 
 mod commands;
 mod state;
+mod updates;
 
 use tauri::webview::PageLoadEvent;
 use tauri_plugin_opener::OpenerExt;
 
-use crate::state::AppState;
+use tauri::Manager;
 
-/// All IPC commands, registered once for both the invoke handler and the TS export.
+use crate::state::{AppState, OpEventPayload};
+
+/// All IPC commands and events, registered once for both the invoke handler and the TS export.
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
-    tauri_specta::Builder::<tauri::Wry>::new().commands(tauri_specta::collect_commands![
-        commands::ping,
-        commands::get_uv_status,
-    ])
+    tauri_specta::Builder::<tauri::Wry>::new()
+        .commands(tauri_specta::collect_commands![
+            commands::ping,
+            commands::get_uv_status,
+            commands::get_uv_dirs,
+            commands::get_settings,
+            commands::update_settings,
+            commands::list_operations,
+            commands::get_operation_log,
+            commands::cancel_operation,
+            commands::uv_self_update,
+            commands::uv_install,
+            commands::list_pythons,
+            commands::list_python_downloads,
+            commands::python_install,
+            commands::python_uninstall,
+            commands::python_pin_global,
+            commands::preview_python_install,
+            commands::list_tools,
+            commands::list_outdated_tools,
+            commands::tool_install,
+            commands::tool_upgrade,
+            commands::tool_uninstall,
+            commands::tool_update_shell,
+            commands::preview_tool_install,
+            commands::get_cache_summary,
+            commands::get_cache_breakdown,
+            commands::cache_prune,
+            commands::cache_clean,
+            commands::cache_clean_previous,
+            commands::preview_uv_config_change,
+            commands::set_uv_config_value,
+            commands::list_projects,
+            commands::get_project,
+            commands::get_project_status,
+            commands::list_env_packages,
+            commands::add_watch_root,
+            commands::remove_watch_root,
+            commands::add_project,
+            commands::remove_project,
+            commands::project_sync,
+            commands::project_lock,
+            commands::project_add,
+            commands::preview_project_add,
+            commands::project_remove,
+            commands::open_folder,
+            commands::open_terminal,
+            commands::check_uv_update,
+            commands::get_diagnostics,
+            commands::reload_environment,
+            commands::open_log_folder,
+            commands::check_app_update,
+            commands::install_app_update,
+        ])
+        .events(tauri_specta::collect_events![OpEventPayload])
 }
 
 /// Writes `src/bindings.ts` (debug builds only). CI checks it is up to date.
@@ -58,11 +112,33 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        // Commands and exit codes go to <app log dir>/<productName>.log (Settings → Diagnostics → Open logs folder).
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(tauri_plugin_log::log::LevelFilter::Info)
+                .max_file_size(1_000_000)
+                // Local time, so log lines match what the user saw on the clock.
+                .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
+                .build(),
+        )
+        // Size, position and maximized state survive restarts. Visibility is left alone: the window starts
+        // hidden and is shown once the page has loaded (below).
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        & !tauri_plugin_window_state::StateFlags::VISIBLE,
+                )
+                .build(),
+        )
+        // The app's own updates (src/updates.rs); config in tauri.conf.json → plugins.updater.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(external_navigation_plugin())
-        .manage(AppState::new())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
+            app.manage(AppState::new(app.handle())?);
             Ok(())
         })
         // tauri-ui battery: the window starts hidden and is shown once the page has loaded (no white flash).

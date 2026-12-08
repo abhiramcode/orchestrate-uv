@@ -4,6 +4,7 @@
 
 import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 import type { InvokeOptions } from "@tauri-apps/api/core";
+import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
@@ -11,6 +12,91 @@ export const commands = {
 	ping: (options?: InvokeOptions) => __TAURI_INVOKE<string>("ping", undefined, options),
 	/**  uv location, version and install method. A missing uv is reported as `found: false`. */
 	getUvStatus: (options?: InvokeOptions) => __TAURI_INVOKE<UvStatus_Serialize>("get_uv_status", undefined, options),
+	/**  uv's cache / Python / tool directories, each with where its value comes from. */
+	getUvDirs: (options?: InvokeOptions) => __TAURI_INVOKE<UvDirs_Serialize>("get_uv_dirs", undefined, options),
+	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettings_Serialize>("get_settings", undefined, options),
+	updateSettings: (patch: SettingsPatch_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AppSettings_Serialize>("update_settings", { patch }, options),
+	/**  Operation history, newest first. */
+	listOperations: (options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize[]>("list_operations", undefined, options),
+	getOperationLog: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<OutputLine[]>("get_operation_log", { id }, options),
+	cancelOperation: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("cancel_operation", { id }, options),
+	/**  Start `uv self update` (standalone installs only). Progress arrives as `OpEventPayload` events. */
+	uvSelfUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("uv_self_update", undefined, options),
+	/**  Run the official uv installer (onboarding, only when uv is missing). */
+	uvInstall: (options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("uv_install", undefined, options),
+	/**  Installed interpreters, one row per install. */
+	listPythons: (options?: InvokeOptions) => __TAURI_INVOKE<PythonInstall_Serialize[]>("list_pythons", undefined, options),
+	/**  Versions uv can download (`all_versions`: every patch release, not just the newest per minor). */
+	listPythonDownloads: (allVersions: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PythonDownload[]>("list_python_downloads", { allVersions }, options),
+	pythonInstall: (request: string, setDefault: boolean, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("python_install", { request, setDefault }, options),
+	pythonUninstall: (key: string, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("python_uninstall", { key }, options),
+	pythonPinGlobal: (version: string, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("python_pin_global", { version }, options),
+	/**  The exact command `python_install` would run (validates the request; used for the live preview). */
+	previewPythonInstall: (request: string, setDefault: boolean, options?: InvokeOptions) => __TAURI_INVOKE<string>("preview_python_install", { request, setDefault }, options),
+	/**  Installed tools and whether uv's tool bin dir is on PATH. */
+	listTools: (options?: InvokeOptions) => __TAURI_INVOKE<ToolsOverview_Serialize>("list_tools", undefined, options),
+	/**  Tools with a newer release on the index (network; empty if this uv can't tell). */
+	listOutdatedTools: (options?: InvokeOptions) => __TAURI_INVOKE<OutdatedTool_Serialize[]>("list_outdated_tools", undefined, options),
+	toolInstall: (spec: string, python: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("tool_install", { spec, python }, options),
+	/**  Upgrade one tool, or all of them when `name` is null. */
+	toolUpgrade: (name: string | null, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("tool_upgrade", { name }, options),
+	toolUninstall: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("tool_uninstall", { name }, options),
+	toolUpdateShell: (options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("tool_update_shell", undefined, options),
+	/**  The exact command `tool_install` would run (validates the input; used for the live preview). */
+	previewToolInstall: (spec: string, python: string | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("preview_tool_install", { spec, python }, options),
+	/**  Total size (from `uv cache size`; null when this uv can't report it) and the commands offered. */
+	getCacheSummary: (options?: InvokeOptions) => __TAURI_INVOKE<CacheSummary_Serialize>("get_cache_summary", undefined, options),
+	/**  Approximate per-package sizes from a read-only walk of the cache. */
+	getCacheBreakdown: (options?: InvokeOptions) => __TAURI_INVOKE<CacheBreakdown>("get_cache_breakdown", undefined, options),
+	cachePrune: (options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("cache_prune", undefined, options),
+	/**  Remove the given packages from the cache; an empty list clears the whole cache. */
+	cacheClean: (packages: string[], options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("cache_clean", { packages }, options),
+	/**  Clear the cache folder uv used before the last move. */
+	cacheCleanPrevious: (options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("cache_clean_previous", undefined, options),
+	/**  What saving a user `uv.toml` setting would change (diff, backup, overriding env var). Writes nothing. */
+	previewUvConfigChange: (key: UvConfigKey, value: string, options?: InvokeOptions) => __TAURI_INVOKE<UvConfigChange_Serialize>("preview_uv_config_change", { key, value }, options),
+	/**  Write a previewed setting to the user `uv.toml` (`base` comes from the preview). */
+	setUvConfigValue: (key: UvConfigKey, value: string, base: string, options?: InvokeOptions) => __TAURI_INVOKE<UvConfigSaved_Serialize>("set_uv_config_value", { key, value, base }, options),
+	/**  Watched folders (scanned) and individually added projects, with workspace members grouped. */
+	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectsOverview_Serialize>("list_projects", undefined, options),
+	/**  Dependencies (with locked versions), members and summary. Reads files only. */
+	getProject: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDetail_Serialize>("get_project", { path }, options),
+	/**  Lock and environment status from `uv sync --dry-run` (may contact the index). */
+	getProjectStatus: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectStatus_Serialize>("get_project_status", { path }, options),
+	listEnvPackages: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<EnvPackage[]>("list_env_packages", { path }, options),
+	addWatchRoot: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("add_watch_root", { path }, options),
+	/**  Stop watching a folder. Nothing on disk changes. */
+	removeWatchRoot: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_watch_root", { path }, options),
+	addProject: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("add_project", { path }, options),
+	/**  Forget a project. Nothing on disk changes. */
+	removeProject: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_project", { path }, options),
+	projectSync: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("project_sync", { path }, options),
+	projectLock: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("project_lock", { path }, options),
+	/**  `uv add <requirement>`; `target` null = main dependencies. */
+	projectAdd: (path: string, requirement: string, target: DepTarget | null, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("project_add", { path, requirement, target }, options),
+	/**  The exact command `project_add` would run (validates the input; used for the live preview). */
+	previewProjectAdd: (requirement: string, target: DepTarget | null, options?: InvokeOptions) => __TAURI_INVOKE<string>("preview_project_add", { requirement, target }, options),
+	projectRemove: (path: string, name: string, target: DepTarget | null, options?: InvokeOptions) => __TAURI_INVOKE<Operation_Serialize>("project_remove", { path, name, target }, options),
+	/**  Open a validated folder in the system file manager. */
+	openFolder: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_folder", { path }, options),
+	openTerminal: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_terminal", { path }, options),
+	/**  Is a newer uv available? (`uv self update --dry-run`; standalone installs only, may contact GitHub.) */
+	checkUvUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<UvUpdateCheck_Serialize>("check_uv_update", undefined, options),
+	/**  Plain-text debug report (shown to the user before copying). Env vars are listed by name only. */
+	getDiagnostics: (options?: InvokeOptions) => __TAURI_INVOKE<string>("get_diagnostics", undefined, options),
+	/**  Re-read environment variables (PATH, UV_*) changed since the app started. */
+	reloadEnvironment: (options?: InvokeOptions) => __TAURI_INVOKE<null>("reload_environment", undefined, options),
+	/**  Open the app's own log folder in the file manager. */
+	openLogFolder: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_log_folder", undefined, options),
+	/**  Is a newer version of this app published? (`not configured` until the release feed exists.) */
+	checkAppUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<AppUpdateCheck_Serialize>("check_app_update", undefined, options),
+	/**  Download, verify and install the app update, then restart. Only after the user confirmed. */
+	installAppUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("install_app_update", undefined, options),
+};
+
+/** Events */
+export const events = {
+	opEventPayload: makeEvent<OpEventPayload_Serialize, OpEventPayload_Deserialize>("op-event-payload"),
 };
 
 /* Types */
@@ -20,6 +106,199 @@ export type AppError_Deserialize = { code: "uvNotFound" } | { code: "uvTooOld"; 
 
 export type AppError_Serialize = { code: "uvNotFound" } | { code: "uvTooOld"; found: string; minimum: string } | { code: "uvFailed"; exitCode: number | null; stderrTail: string; command: string } | { code: "parseFailed"; what: string; detail: string } | { code: "invalidInput"; field: string; reason: string } | { code: "notFound"; path: string } | { code: "io"; path: string | null; message: string } | { code: "busy"; resource: string } | { code: "timeout"; command: string; seconds: number } | { code: "cancelled" };
 
+export type AppSettings = AppSettings_Serialize | AppSettings_Deserialize;
+
+export type AppSettings_Deserialize = {
+	version?: number,
+	theme?: ThemePref,
+	/**  Use this uv executable instead of the one found on PATH. */
+	uvPathOverride?: string | null,
+	/**  Preferred terminal app for "Open in terminal" (Phase 5). */
+	terminal?: string | null,
+	/**  Project scanner depth (Phase 5). */
+	scanMaxDepth?: number,
+	scanExclude?: string[],
+	/**  Open the Activity panel automatically when an operation starts. */
+	autoOpenActivity?: boolean,
+};
+
+export type AppSettings_Serialize = {
+	version: number,
+	theme: ThemePref,
+	/**  Use this uv executable instead of the one found on PATH. */
+	uvPathOverride: string | null,
+	/**  Preferred terminal app for "Open in terminal" (Phase 5). */
+	terminal: string | null,
+	/**  Project scanner depth (Phase 5). */
+	scanMaxDepth: number,
+	scanExclude: string[],
+	/**  Open the Activity panel automatically when an operation starts. */
+	autoOpenActivity: boolean,
+};
+
+export type AppUpdateCheck = AppUpdateCheck_Serialize | AppUpdateCheck_Deserialize;
+
+export type AppUpdateCheck_Deserialize = {
+	state: AppUpdateState,
+	currentVersion: string,
+	version?: string | null,
+	/**  Release notes from `latest.json`. */
+	notes?: string | null,
+	error?: string | null,
+};
+
+export type AppUpdateCheck_Serialize = {
+	state: AppUpdateState,
+	currentVersion: string,
+	version: string | null,
+	/**  Release notes from `latest.json`. */
+	notes: string | null,
+	error: string | null,
+};
+
+export type AppUpdateState = "upToDate" | "available" | 
+/**  This build has no release feed / signing key configured. */
+"notConfigured" | 
+/**  The check failed (offline, GitHub error, bad signature metadata …). */
+"unknown";
+
+/**  `get_cache_breakdown` result. Always approximate. */
+export type CacheBreakdown = { status: "available"; 
+/**  Largest first. */
+packages: CachePackage[]; 
+/**  Largest first. */
+other: CacheCategory[]; 
+/**  Everything the walk counted. */
+scannedBytes: number; 
+/**
+ *  Left over from older uv versions (old buckets and the unpacked wheels only they use).
+ *  `uv cache prune` removes it; `uv cache clean <pkg>` doesn't. Also listed in `other`.
+ */
+staleBytes: number } | { status: "unavailable"; reason: string };
+
+/**  Bytes that don't belong to one package (index metadata, temporary environments, …). */
+export type CacheCategory = {
+	label: string,
+	bytes: number,
+};
+
+/**  One package's share of the cache (approximate). */
+export type CachePackage = {
+	/**  Normalized package name (what `uv cache clean` takes). */
+	name: string,
+	bytes: number,
+	/**  Versions seen in the cache, sorted. */
+	versions: string[],
+	removeCommand: string,
+};
+
+/**  `get_cache_summary` result. */
+export type CacheSummary = CacheSummary_Serialize | CacheSummary_Deserialize;
+
+/**  `get_cache_summary` result. */
+export type CacheSummary_Deserialize = {
+	/**  From `uv cache size`; `None` when this uv can't report it. */
+	totalBytes?: number | null,
+	pruneCommand: string,
+	cleanAllCommand: string,
+};
+
+/**  `get_cache_summary` result. */
+export type CacheSummary_Serialize = {
+	/**  From `uv cache size`; `None` when this uv can't report it. */
+	totalBytes: number | null,
+	pruneCommand: string,
+	cleanAllCommand: string,
+};
+
+/**  What the located uv supports. Sent to the UI inside `UvStatus`. */
+export type Capabilities = {
+	cacheSize: boolean,
+	cacheBreakdown: boolean,
+	toolOutdated: boolean,
+};
+
+/**  One requirement from `pyproject.toml`, e.g. `black[d]>=24; python_version < "3.13"`. */
+export type Dep = Dep_Serialize | Dep_Deserialize;
+
+export type DepGroup = DepGroup_Serialize | DepGroup_Deserialize;
+
+export type DepGroup_Deserialize = {
+	kind: DepKind,
+	/**  Group or extra name; empty for `Main`. */
+	name: string,
+	deps: Dep_Deserialize[],
+};
+
+export type DepGroup_Serialize = {
+	kind: DepKind,
+	/**  Group or extra name; empty for `Main`. */
+	name: string,
+	deps: Dep_Serialize[],
+};
+
+/**  Where a dependency is declared. */
+export type DepKind = 
+/**  `[project] dependencies` */
+"main" | 
+/**  `[dependency-groups]` (and legacy `[tool.uv] dev-dependencies`, shown as group `dev`) */
+"group" | 
+/**  `[project.optional-dependencies]` (extras) */
+"optional";
+
+/**  Where `uv add` / `uv remove` put the dependency. */
+export type DepTarget = {
+	kind: DepKind,
+	/**  Group or extra name (ignored for `main`). */
+	name: string,
+};
+
+/**  One requirement from `pyproject.toml`, e.g. `black[d]>=24; python_version < "3.13"`. */
+export type Dep_Deserialize = {
+	/**  As written (what `uv remove` takes after normalization). */
+	name: string,
+	specifier?: string | null,
+	extras: string[],
+	marker?: string | null,
+	/**  Version in `uv.lock`, if locked. */
+	locked?: string | null,
+	/**  The full requirement string as written. */
+	requirement: string,
+	/**  `uv remove …` for this dependency (filled in by the service; shown in the confirmation). */
+	removeCommand?: string | null,
+};
+
+/**  One requirement from `pyproject.toml`, e.g. `black[d]>=24; python_version < "3.13"`. */
+export type Dep_Serialize = {
+	/**  As written (what `uv remove` takes after normalization). */
+	name: string,
+	specifier: string | null,
+	extras: string[],
+	marker: string | null,
+	/**  Version in `uv.lock`, if locked. */
+	locked: string | null,
+	/**  The full requirement string as written. */
+	requirement: string,
+	/**  `uv remove …` for this dependency (filled in by the service; shown in the confirmation). */
+	removeCommand: string | null,
+};
+
+export type DiffKind = "same" | "added" | "removed";
+
+/**  One line of a before/after diff. */
+export type DiffLine = {
+	kind: DiffKind,
+	text: string,
+};
+
+/**  One installed package (`uv pip list --format json`). */
+export type EnvPackage = {
+	name: string,
+	version: string,
+};
+
+export type EnvStatus = "inSync" | "outOfSync" | "missing" | "unknown";
+
 export type InstallMethod = 
 /**  Official installer script (`~/.local/bin`, or legacy `~/.cargo/bin` with a receipt). */
 "standalone" | "homebrew" | "winget" | 
@@ -27,6 +306,535 @@ export type InstallMethod =
 "pip" | 
 /**  `cargo install` */
 "cargo" | "unknown";
+
+export type Location = Location_Serialize | Location_Deserialize;
+
+export type Location_Deserialize = {
+	path: string,
+	source: Provenance,
+	/**  The env var or config key responsible, e.g. `UV_CACHE_DIR` or `cache-dir`. */
+	setBy?: string | null,
+	/**  The config file responsible (for `userConfig` / `systemConfig`). */
+	configFile?: string | null,
+};
+
+export type Location_Serialize = {
+	path: string,
+	source: Provenance,
+	/**  The env var or config key responsible, e.g. `UV_CACHE_DIR` or `cache-dir`. */
+	setBy: string | null,
+	/**  The config file responsible (for `userConfig` / `systemConfig`). */
+	configFile: string | null,
+};
+
+export type LockStatus = "upToDate" | "outdated" | "missing" | "unknown";
+
+/**  Pushed to the UI (docs/IPC_CONTRACTS.md → Events). */
+export type OpEvent = OpEvent_Serialize | OpEvent_Deserialize;
+
+/**  Typed event for operation progress (`events.opEventPayload` in `src/bindings.ts`). */
+export type OpEventPayload = OpEventPayload_Serialize | OpEventPayload_Deserialize;
+
+/**  Typed event for operation progress (`events.opEventPayload` in `src/bindings.ts`). */
+export type OpEventPayload_Deserialize = OpEvent_Deserialize;
+
+/**  Typed event for operation progress (`events.opEventPayload` in `src/bindings.ts`). */
+export type OpEventPayload_Serialize = OpEvent_Serialize;
+
+/**  Pushed to the UI (docs/IPC_CONTRACTS.md → Events). */
+export type OpEvent_Deserialize = 
+/**  Sent on every status change (queued, running, finished). Carries the full operation. */
+{ type: "updated"; op: Operation_Deserialize } | 
+/**  A batch of new output lines. */
+{ type: "output"; id: number; lines: OutputLine[] };
+
+/**  Pushed to the UI (docs/IPC_CONTRACTS.md → Events). */
+export type OpEvent_Serialize = 
+/**  Sent on every status change (queued, running, finished). Carries the full operation. */
+{ type: "updated"; op: Operation_Serialize } | 
+/**  A batch of new output lines. */
+{ type: "output"; id: number; lines: OutputLine[] };
+
+/**  What an operation does. The frontend uses this to decide which queries to refresh. */
+export type OpKind = "uvSelfUpdate" | "uvInstall" | "pythonInstall" | "pythonUninstall" | "pythonPin" | "toolInstall" | "toolUpgrade" | "toolUninstall" | "toolUpdateShell" | "cachePrune" | "cacheClean" | "projectSync" | "projectLock" | "projectAdd" | "projectRemove";
+
+export type OpStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+
+export type Operation = Operation_Serialize | Operation_Deserialize;
+
+export type Operation_Deserialize = {
+	id: number,
+	kind: OpKind,
+	/**  Plain-language title, e.g. "Update uv". */
+	title: string,
+	/**  The exact command line, for display. */
+	command: string,
+	resource: string,
+	status: OpStatus,
+	cancellable: boolean,
+	/**  Unix epoch milliseconds. */
+	queuedAt: number | null,
+	startedAt?: number | null,
+	finishedAt?: number | null,
+	exitCode?: number | null,
+	/**  Failure reason when the process couldn't run or uv failed (stderr tail). */
+	error?: string | null,
+};
+
+export type Operation_Serialize = {
+	id: number,
+	kind: OpKind,
+	/**  Plain-language title, e.g. "Update uv". */
+	title: string,
+	/**  The exact command line, for display. */
+	command: string,
+	resource: string,
+	status: OpStatus,
+	cancellable: boolean,
+	/**  Unix epoch milliseconds. */
+	queuedAt: number | null,
+	startedAt: number | null,
+	finishedAt: number | null,
+	exitCode: number | null,
+	/**  Failure reason when the process couldn't run or uv failed (stderr tail). */
+	error: string | null,
+};
+
+export type OutdatedTool = OutdatedTool_Serialize | OutdatedTool_Deserialize;
+
+export type OutdatedTool_Deserialize = {
+	name: string,
+	current?: string | null,
+	latest: string,
+};
+
+export type OutdatedTool_Serialize = {
+	name: string,
+	current: string | null,
+	latest: string,
+};
+
+export type OutputLine = {
+	stream: OutputStream,
+	text: string,
+};
+
+export type OutputStream = "stdout" | "stderr";
+
+/**  A package `uv sync` would change. */
+export type PendingChange = PendingChange_Serialize | PendingChange_Deserialize;
+
+/**  A package `uv sync` would change. */
+export type PendingChange_Deserialize = {
+	name: string,
+	version?: string | null,
+	/**  `installed`, `removed`, `reinstalled`, … as uv reports it. */
+	action?: string,
+};
+
+/**  A package `uv sync` would change. */
+export type PendingChange_Serialize = {
+	name: string,
+	version: string | null,
+	/**  `installed`, `removed`, `reinstalled`, … as uv reports it. */
+	action: string,
+};
+
+/**  `get_project` result (files only; status comes from `get_project_status`). */
+export type ProjectDetail = ProjectDetail_Serialize | ProjectDetail_Deserialize;
+
+/**  `get_project` result (files only; status comes from `get_project_status`). */
+export type ProjectDetail_Deserialize = {
+	summary: ProjectSummary_Deserialize,
+	groups: DepGroup_Deserialize[],
+	members: ProjectSummary_Deserialize[],
+};
+
+/**  `get_project` result (files only; status comes from `get_project_status`). */
+export type ProjectDetail_Serialize = {
+	summary: ProjectSummary_Serialize,
+	groups: DepGroup_Serialize[],
+	members: ProjectSummary_Serialize[],
+};
+
+/**  A project plus, for workspace roots, its members. */
+export type ProjectNode = ProjectNode_Serialize | ProjectNode_Deserialize;
+
+/**  A project plus, for workspace roots, its members. */
+export type ProjectNode_Deserialize = {
+	summary: ProjectSummary_Deserialize,
+	members: ProjectSummary_Deserialize[],
+};
+
+/**  A project plus, for workspace roots, its members. */
+export type ProjectNode_Serialize = {
+	summary: ProjectSummary_Serialize,
+	members: ProjectSummary_Serialize[],
+};
+
+/**  `get_project_status` result. */
+export type ProjectStatus = ProjectStatus_Serialize | ProjectStatus_Deserialize;
+
+/**  `get_project_status` result. */
+export type ProjectStatus_Deserialize = {
+	lock: LockStatus,
+	env: EnvStatus,
+	/**  What `uv sync` would change in `.venv`. */
+	changes: PendingChange_Deserialize[],
+	/**  The environment's Python, as uv reports it. */
+	envPython?: string | null,
+	/**  Why the status is unknown (uv's error), if it is. */
+	error?: string | null,
+};
+
+/**  `get_project_status` result. */
+export type ProjectStatus_Serialize = {
+	lock: LockStatus,
+	env: EnvStatus,
+	/**  What `uv sync` would change in `.venv`. */
+	changes: PendingChange_Serialize[],
+	/**  The environment's Python, as uv reports it. */
+	envPython: string | null,
+	/**  Why the status is unknown (uv's error), if it is. */
+	error: string | null,
+};
+
+export type ProjectSummary = ProjectSummary_Serialize | ProjectSummary_Deserialize;
+
+export type ProjectSummary_Deserialize = {
+	path: string,
+	name?: string | null,
+	version?: string | null,
+	requiresPython?: string | null,
+	isWorkspaceRoot: boolean,
+	/**  For workspace members: the root that owns the lock file and environment. */
+	workspaceRoot?: string | null,
+	hasLock: boolean,
+	hasVenv: boolean,
+	/**  Python version of the project's `.venv` (from `pyvenv.cfg`). */
+	venvPython?: string | null,
+	/**  `pyproject.toml` couldn't be read; shown as a warning. */
+	problem?: string | null,
+};
+
+export type ProjectSummary_Serialize = {
+	path: string,
+	name: string | null,
+	version: string | null,
+	requiresPython: string | null,
+	isWorkspaceRoot: boolean,
+	/**  For workspace members: the root that owns the lock file and environment. */
+	workspaceRoot: string | null,
+	hasLock: boolean,
+	hasVenv: boolean,
+	/**  Python version of the project's `.venv` (from `pyvenv.cfg`). */
+	venvPython: string | null,
+	/**  `pyproject.toml` couldn't be read; shown as a warning. */
+	problem: string | null,
+};
+
+/**  `list_projects` result. */
+export type ProjectsOverview = ProjectsOverview_Serialize | ProjectsOverview_Deserialize;
+
+/**  `list_projects` result. */
+export type ProjectsOverview_Deserialize = {
+	roots: WatchedRoot_Deserialize[],
+	/**  Projects added individually (outside any watched folder). */
+	added: ProjectNode_Deserialize[],
+};
+
+/**  `list_projects` result. */
+export type ProjectsOverview_Serialize = {
+	roots: WatchedRoot_Serialize[],
+	/**  Projects added individually (outside any watched folder). */
+	added: ProjectNode_Serialize[],
+};
+
+export type Provenance = 
+/**  uv's built-in default. */
+"default" | 
+/**  Set by an environment variable (wins over config files). */
+"env" | 
+/**  Set in the user-level uv.toml. */
+"userConfig" | 
+/**  Set in the system-level uv.toml. */
+"systemConfig";
+
+export type PythonDownload = {
+	key: string,
+	version: string,
+	minor: string,
+	implementation: string,
+	variant: string,
+	arch: string,
+	/**  Already installed (same key). */
+	installed: boolean,
+	/**
+	 *  What to pass to `uv python install` / `pin` for exactly this download:
+	 *  the version for standard CPython ("3.13.9"), `<version>t` for free-threaded CPython, else the key.
+	 */
+	request: string,
+};
+
+export type PythonInstall = PythonInstall_Serialize | PythonInstall_Deserialize;
+
+export type PythonInstall_Deserialize = {
+	/**  uv's key, e.g. `cpython-3.12.13-windows-x86_64-none`. Used as the uninstall target. */
+	key: string,
+	version: string,
+	/**  "3.12", for grouping. */
+	minor: string,
+	implementation: string,
+	/**  "default", "freethreaded", "debug", … */
+	variant: string,
+	arch: string,
+	os: string,
+	libc: string,
+	/**  The interpreter's main path (absolute). */
+	path: string,
+	/**  Other paths that run the same install (minor-version link, executable in uv's bin dir). */
+	aliases: string[],
+	/**  Installed and owned by uv (lives in `uv python dir`). Only these can be uninstalled. */
+	managed: boolean,
+	/**  What `uv python find` picks outside a project (the global default). */
+	isDefault: boolean,
+	/**  What "Make default" pins (`uv python pin --global <request>`). */
+	request: string,
+	/**  The uninstall command as the user would type it (managed installs only), for the confirm dialog. */
+	uninstallCommand?: string | null,
+};
+
+export type PythonInstall_Serialize = {
+	/**  uv's key, e.g. `cpython-3.12.13-windows-x86_64-none`. Used as the uninstall target. */
+	key: string,
+	version: string,
+	/**  "3.12", for grouping. */
+	minor: string,
+	implementation: string,
+	/**  "default", "freethreaded", "debug", … */
+	variant: string,
+	arch: string,
+	os: string,
+	libc: string,
+	/**  The interpreter's main path (absolute). */
+	path: string,
+	/**  Other paths that run the same install (minor-version link, executable in uv's bin dir). */
+	aliases: string[],
+	/**  Installed and owned by uv (lives in `uv python dir`). Only these can be uninstalled. */
+	managed: boolean,
+	/**  What `uv python find` picks outside a project (the global default). */
+	isDefault: boolean,
+	/**  What "Make default" pins (`uv python pin --global <request>`). */
+	request: string,
+	/**  The uninstall command as the user would type it (managed installs only), for the confirm dialog. */
+	uninstallCommand: string | null,
+};
+
+/**
+ *  Partial update from the frontend. `None` = leave unchanged.
+ *  For `uv_path_override`, `Some("")` clears the override.
+ */
+export type SettingsPatch = SettingsPatch_Serialize | SettingsPatch_Deserialize;
+
+/**
+ *  Partial update from the frontend. `None` = leave unchanged.
+ *  For `uv_path_override`, `Some("")` clears the override.
+ */
+export type SettingsPatch_Deserialize = {
+	theme?: ThemePref | null,
+	uvPathOverride?: string | null,
+	terminal?: string | null,
+	scanMaxDepth?: number | null,
+	scanExclude?: string[] | null,
+	autoOpenActivity?: boolean | null,
+};
+
+/**
+ *  Partial update from the frontend. `None` = leave unchanged.
+ *  For `uv_path_override`, `Some("")` clears the override.
+ */
+export type SettingsPatch_Serialize = {
+	theme: ThemePref | null,
+	uvPathOverride: string | null,
+	terminal: string | null,
+	scanMaxDepth: number | null,
+	scanExclude: string[] | null,
+	autoOpenActivity: boolean | null,
+};
+
+export type ThemePref = "system" | "light" | "dark";
+
+export type Tool = Tool_Serialize | Tool_Deserialize;
+
+export type ToolExecutable = ToolExecutable_Serialize | ToolExecutable_Deserialize;
+
+export type ToolExecutable_Deserialize = {
+	name: string,
+	path?: string | null,
+};
+
+export type ToolExecutable_Serialize = {
+	name: string,
+	path: string | null,
+};
+
+export type Tool_Deserialize = {
+	name: string,
+	/**  Installed version (from `uv tool list`). */
+	version?: string | null,
+	/**  What was asked for, e.g. `black[colorama]>=24,<26`. */
+	requirement?: string | null,
+	/**  The version constraint, if any (`>=24,<26`, `==0.8.0`). */
+	specifier?: string | null,
+	/**  `==x`: `uv tool upgrade` will never move it. */
+	pinned: boolean,
+	extras: string[],
+	/**  Extra packages installed with `--with`. */
+	with: string[],
+	/**  The `--python` request used at install time. */
+	pythonRequest?: string | null,
+	/**  The Python version the tool's environment runs on. */
+	pythonVersion?: string | null,
+	/**  The tool's environment directory. */
+	envPath?: string | null,
+	executables: ToolExecutable_Deserialize[],
+	/**  Something is off (no receipt, or uv doesn't list it); shown as a warning. */
+	problem?: string | null,
+	upgradeCommand: string,
+	uninstallCommand: string,
+};
+
+export type Tool_Serialize = {
+	name: string,
+	/**  Installed version (from `uv tool list`). */
+	version: string | null,
+	/**  What was asked for, e.g. `black[colorama]>=24,<26`. */
+	requirement: string | null,
+	/**  The version constraint, if any (`>=24,<26`, `==0.8.0`). */
+	specifier: string | null,
+	/**  `==x`: `uv tool upgrade` will never move it. */
+	pinned: boolean,
+	extras: string[],
+	/**  Extra packages installed with `--with`. */
+	with: string[],
+	/**  The `--python` request used at install time. */
+	pythonRequest: string | null,
+	/**  The Python version the tool's environment runs on. */
+	pythonVersion: string | null,
+	/**  The tool's environment directory. */
+	envPath: string | null,
+	executables: ToolExecutable_Serialize[],
+	/**  Something is off (no receipt, or uv doesn't list it); shown as a warning. */
+	problem: string | null,
+	upgradeCommand: string,
+	uninstallCommand: string,
+};
+
+/**  `list_tools` result: the tools plus whether their executables are reachable. */
+export type ToolsOverview = ToolsOverview_Serialize | ToolsOverview_Deserialize;
+
+/**  `list_tools` result: the tools plus whether their executables are reachable. */
+export type ToolsOverview_Deserialize = {
+	tools: Tool_Deserialize[],
+	/**  `uv tool dir --bin`. */
+	binDir?: string | null,
+	/**  Whether `bin_dir` is on the user's PATH (otherwise tool commands won't be found in a terminal). */
+	binOnPath: boolean,
+	updateShellCommand: string,
+	upgradeAllCommand: string,
+};
+
+/**  `list_tools` result: the tools plus whether their executables are reachable. */
+export type ToolsOverview_Serialize = {
+	tools: Tool_Serialize[],
+	/**  `uv tool dir --bin`. */
+	binDir: string | null,
+	/**  Whether `bin_dir` is on the user's PATH (otherwise tool commands won't be found in a terminal). */
+	binOnPath: boolean,
+	updateShellCommand: string,
+	upgradeAllCommand: string,
+};
+
+/**  What saving would do. Shown in the confirmation before `set_uv_config_value`. */
+export type UvConfigChange = UvConfigChange_Serialize | UvConfigChange_Deserialize;
+
+/**  What saving would do. Shown in the confirmation before `set_uv_config_value`. */
+export type UvConfigChange_Deserialize = {
+	path: string,
+	/**  The file doesn't exist yet and will be created. */
+	createsFile: boolean,
+	/**  The value that will be written (validated, normalized). */
+	value: string,
+	diff: DiffLine[],
+	/**  Where the old file is copied first (`None` when creating it). */
+	backupPath?: string | null,
+	/**  Set when an environment variable wins over the file, so saving won't change what uv uses. */
+	overriddenBy?: string | null,
+	/**  `UV_NO_CONFIG` is set: uv ignores config files entirely. */
+	configDisabled: boolean,
+	/**  Identifies the file content this preview was made from; saving is refused if it changed. */
+	base: string,
+};
+
+/**  What saving would do. Shown in the confirmation before `set_uv_config_value`. */
+export type UvConfigChange_Serialize = {
+	path: string,
+	/**  The file doesn't exist yet and will be created. */
+	createsFile: boolean,
+	/**  The value that will be written (validated, normalized). */
+	value: string,
+	diff: DiffLine[],
+	/**  Where the old file is copied first (`None` when creating it). */
+	backupPath: string | null,
+	/**  Set when an environment variable wins over the file, so saving won't change what uv uses. */
+	overriddenBy: string | null,
+	/**  `UV_NO_CONFIG` is set: uv ignores config files entirely. */
+	configDisabled: boolean,
+	/**  Identifies the file content this preview was made from; saving is refused if it changed. */
+	base: string,
+};
+
+/**  Settings the app may change in the user `uv.toml`. Add keys here deliberately, one at a time. */
+export type UvConfigKey = "cacheDir";
+
+/**  `set_uv_config_value` result. */
+export type UvConfigSaved = UvConfigSaved_Serialize | UvConfigSaved_Deserialize;
+
+/**  `set_uv_config_value` result. */
+export type UvConfigSaved_Deserialize = {
+	change: UvConfigChange_Deserialize,
+	/**  The cache folder uv used before, when the save moved it. Its contents stay until cleaned. */
+	previousCacheDir?: string | null,
+	/**  `uv cache clean --cache-dir <previous>`, for the confirmation. */
+	cleanPreviousCommand?: string | null,
+};
+
+/**  `set_uv_config_value` result. */
+export type UvConfigSaved_Serialize = {
+	change: UvConfigChange_Serialize,
+	/**  The cache folder uv used before, when the save moved it. Its contents stay until cleaned. */
+	previousCacheDir: string | null,
+	/**  `uv cache clean --cache-dir <previous>`, for the confirmation. */
+	cleanPreviousCommand: string | null,
+};
+
+export type UvDirs = UvDirs_Serialize | UvDirs_Deserialize;
+
+export type UvDirs_Deserialize = {
+	cache?: Location_Deserialize | null,
+	python?: Location_Deserialize | null,
+	pythonBin?: Location_Deserialize | null,
+	tool?: Location_Deserialize | null,
+	toolBin?: Location_Deserialize | null,
+};
+
+export type UvDirs_Serialize = {
+	cache: Location_Serialize | null,
+	python: Location_Serialize | null,
+	pythonBin: Location_Serialize | null,
+	tool: Location_Serialize | null,
+	toolBin: Location_Serialize | null,
+};
 
 /**  docs/IPC_CONTRACTS.md → `get_uv_status`. */
 export type UvStatus = UvStatus_Serialize | UvStatus_Deserialize;
@@ -40,6 +848,12 @@ export type UvStatus_Deserialize = {
 	minimumVersion: string,
 	meetsMinimum: boolean,
 	updateSupported: boolean,
+	/**  The command "Update uv" runs, as the user would type it (shown before running). */
+	updateCommand: string,
+	/**  Feature gates for this uv version (all false when uv is missing). */
+	capabilities: Capabilities,
+	/**  The exact command the onboarding "Install uv" button runs (shown before running). */
+	installCommand: string,
 };
 
 /**  docs/IPC_CONTRACTS.md → `get_uv_status`. */
@@ -51,4 +865,79 @@ export type UvStatus_Serialize = {
 	minimumVersion: string,
 	meetsMinimum: boolean,
 	updateSupported: boolean,
+	/**  The command "Update uv" runs, as the user would type it (shown before running). */
+	updateCommand: string,
+	/**  Feature gates for this uv version (all false when uv is missing). */
+	capabilities: Capabilities,
+	/**  The exact command the onboarding "Install uv" button runs (shown before running). */
+	installCommand: string,
 };
+
+/**  `check_uv_update` result. */
+export type UvUpdateCheck = UvUpdateCheck_Serialize | UvUpdateCheck_Deserialize;
+
+/**  `check_uv_update` result. */
+export type UvUpdateCheck_Deserialize = {
+	state: UvUpdateState,
+	/**  The newer version, when uv names it (e.g. "0.14.0"). */
+	latest?: string | null,
+	/**  Why the state is unknown, if it is. */
+	error?: string | null,
+};
+
+/**  `check_uv_update` result. */
+export type UvUpdateCheck_Serialize = {
+	state: UvUpdateState,
+	/**  The newer version, when uv names it (e.g. "0.14.0"). */
+	latest: string | null,
+	/**  Why the state is unknown, if it is. */
+	error: string | null,
+};
+
+export type UvUpdateState = "upToDate" | "available" | 
+/**  This install can't self-update (package manager), or uv's answer wasn't recognised / the check failed. */
+"unknown";
+
+export type WatchedRoot = WatchedRoot_Serialize | WatchedRoot_Deserialize;
+
+export type WatchedRoot_Deserialize = {
+	path: string,
+	exists: boolean,
+	projects: ProjectNode_Deserialize[],
+	/**  The scan stopped early (time budget); some projects may be missing. */
+	truncated: boolean,
+};
+
+export type WatchedRoot_Serialize = {
+	path: string,
+	exists: boolean,
+	projects: ProjectNode_Serialize[],
+	/**  The scan stopped early (time budget); some projects may be missing. */
+	truncated: boolean,
+};
+
+/* Tauri Specta runtime */
+type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;
+
+type EventEmitTo<T> = [T] extends [null] ? (target: __TAURI_EVENT.EventTarget | string) => Promise<void> : (target: __TAURI_EVENT.EventTarget | string, payload: T) => Promise<void>;
+
+function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload: TEmit) => unknown, deserialize?: (payload: any) => TListen) {
+    const mapEvent = (cb: __TAURI_EVENT.EventCallback<TListen>) => (event: __TAURI_EVENT.Event<any>) => cb({ ...event, payload: deserialize ? deserialize(event.payload) : event.payload });
+    const mapPayload = (payload: TEmit) => serialize ? serialize(payload) : payload;
+
+    const base = {
+        listen: (cb: __TAURI_EVENT.EventCallback<TListen>) => __TAURI_EVENT.listen(name, mapEvent(cb)),
+        once: (cb: __TAURI_EVENT.EventCallback<TListen>) => __TAURI_EVENT.once(name, mapEvent(cb)),
+        emit: ((payload: TEmit) => __TAURI_EVENT.emit(name, mapPayload(payload)) as unknown) as EventEmit<TEmit>,
+        emitTo: ((to: __TAURI_EVENT.EventTarget | string, payload: TEmit) => __TAURI_EVENT.emitTo(to, name, mapPayload(payload)) as unknown) as EventEmitTo<TEmit>
+    };
+
+    const fn = (target: import("@tauri-apps/api/webview").Webview | import("@tauri-apps/api/window").Window) => ({
+        listen: (cb: __TAURI_EVENT.EventCallback<TListen>) => target.listen(name, mapEvent(cb)),
+        once: (cb: __TAURI_EVENT.EventCallback<TListen>) => target.once(name, mapEvent(cb)),
+        emit: ((payload: TEmit) => target.emit(name, mapPayload(payload)) as unknown) as EventEmit<TEmit>,
+        emitTo: ((to: __TAURI_EVENT.EventTarget | string, payload: TEmit) => target.emitTo(to, name, mapPayload(payload)) as unknown) as EventEmitTo<TEmit>
+    });
+
+    return Object.assign(fn, base);
+}

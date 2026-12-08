@@ -1,5 +1,5 @@
 [package]
-name = "uv-desktop"
+name = "orchestrate-uv"
 description = "A desktop control center for uv"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ publish = false
 
 [lib]
 # The `_lib` suffix keeps the lib name distinct from the bin name (cargo#8519 on Windows).
-name = "uv_desktop_lib"
+name = "orchestrate_uv_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -22,7 +22,12 @@ tauri-plugin-opener = "2"
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
-tracing.workspace = true
+# "log": tracing events are forwarded to the log plugin's file (no separate subscriber).
+tracing = { workspace = true, features = ["log"] }
 specta.workspace = true
 tauri-specta.workspace = true
 specta-typescript.workspace = true
+tauri-plugin-dialog = "2"
+tauri-plugin-log = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-updater = "2"

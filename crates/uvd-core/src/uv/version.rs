@@ -79,6 +79,16 @@ mod tests {
     }
 
     #[test]
+    fn parses_real_fixture_0_13_13() {
+        let v = parse(include_str!(
+            "../../tests/fixtures/0.13.13/self_version.json"
+        ))
+        .unwrap();
+        assert_eq!(v.semver, Some(semver::Version::new(0, 13, 13)));
+        assert!(v.commit_hash.unwrap().starts_with("f213d1e48"));
+    }
+
+    #[test]
     fn tolerates_missing_optional_fields() {
         let v = parse(r#"{"package_name":"uv","version":"0.9.3"}"#).unwrap();
         assert_eq!(v.version, "0.9.3");

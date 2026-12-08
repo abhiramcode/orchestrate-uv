@@ -1,0 +1,5 @@
+black v25.12.0 [latest: 26.12.0]
+- black
+- blackd
+ruff v0.8.0 [latest: 0.17.6]
+- ruff

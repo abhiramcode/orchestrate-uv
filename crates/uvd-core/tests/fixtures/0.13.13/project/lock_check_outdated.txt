@@ -1,0 +1,5 @@
+Resolved 4 packages in 24.12s
+error: The lockfile at `uv.lock` needs to be updated, but `--check` was provided.
+  cause: Requirements for `solo==1.0.0` differ; added: colorama
+
+hint: To update the lockfile, run `uv lock`.

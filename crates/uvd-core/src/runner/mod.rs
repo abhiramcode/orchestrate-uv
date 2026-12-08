@@ -81,7 +81,8 @@ impl CommandSpec {
         self
     }
 
-    /// Human-readable command line for previews, logs and errors (never executed).
+    /// Human-readable command line for previews, logs and errors (never executed). Arguments are quoted
+    /// like `display_arg`, so a copied command also works in a terminal.
     pub fn display(&self) -> String {
         let program = self
             .program
@@ -90,15 +91,8 @@ impl CommandSpec {
             .unwrap_or_else(|| self.program.display().to_string());
         let mut out = program;
         for arg in &self.args {
-            let arg = arg.to_string_lossy();
             out.push(' ');
-            if arg.is_empty() || arg.contains(char::is_whitespace) || arg.contains('"') {
-                out.push('"');
-                out.push_str(&arg.replace('"', "\\\""));
-                out.push('"');
-            } else {
-                out.push_str(&arg);
-            }
+            out.push_str(&display_arg(&arg.to_string_lossy()));
         }
         out
     }
@@ -158,6 +152,20 @@ pub enum RunError {
     Cancelled,
 }
 
+/// One argument as shown to the user: plain when it only has characters no common shell treats specially,
+/// otherwise double-quoted (inner quotes escaped). Display only; real calls pass argv entries unchanged.
+pub fn display_arg(arg: &str) -> std::borrow::Cow<'_, str> {
+    let plain = !arg.is_empty()
+        && arg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.,/:@+=%".contains(c));
+    if plain {
+        arg.into()
+    } else {
+        format!("\"{}\"", arg.replace('"', "\\\"")).into()
+    }
+}
+
 pub type RunFuture<'a> = Pin<Box<dyn Future<Output = Result<CommandOutput, RunError>> + Send + 'a>>;
 
 /// Runs processes. `TokioRunner` in the app, `FakeRunner` in tests.
@@ -168,6 +176,10 @@ pub trait CommandRunner: Send + Sync {
         cancel: CancellationToken,
         sink: Option<LineSink>,
     ) -> RunFuture<'a>;
+
+    /// Start a program the user interacts with (a terminal window) and don't wait for it.
+    /// No output is captured; it gets its own console / process group and outlives the app.
+    fn launch(&self, spec: CommandSpec) -> Result<(), RunError>;
 }
 
 #[cfg(test)]
@@ -179,7 +191,8 @@ mod tests {
         let spec = CommandSpec::new("/usr/bin/uv")
             .args(["add", "requests>=2", "--dev"])
             .arg("my dir");
-        assert_eq!(spec.display(), "uv add requests>=2 --dev \"my dir\"");
+        // Shell metacharacters are quoted too, so the shown command can be pasted into a terminal.
+        assert_eq!(spec.display(), "uv add \"requests>=2\" --dev \"my dir\"");
     }
 
     #[test]

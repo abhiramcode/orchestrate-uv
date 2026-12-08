@@ -1,0 +1,5 @@
+[tool]
+requirements = [{ name = "ruff", specifier = "==0.8.0" }]
+entrypoints = [
+    { name = "ruff", install-path = "A:/uvd-fixture-tmp/bin/ruff.exe", from = "ruff" },
+]
