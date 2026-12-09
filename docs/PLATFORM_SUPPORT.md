@@ -12,7 +12,7 @@
 - **macOS/Linux**: apps launched from Finder/Dock/desktop launchers do **not** inherit the shell's `PATH` or
   `UV_*` variables. At startup, run the user's login shell once (`$SHELL -ilc 'env -0'`, 5 s timeout, fall back to
   the process env), parse it, and use it as the base env for uv. The same approach as VS Code (or the `fix-path-env` crate).
-- **Windows**: GUI apps *usually* inherit the user env, but not always: launched by the MSI installer's "Launch" checkbox,
+- **Windows**: GUI apps _usually_ inherit the user env, but not always: launched by the MSI installer's "Launch" checkbox,
   the app gets the elevated installer's env, without the user's `UV_*` variables (uv then reports its default dirs).
   At startup, read `HKLM\...\Session Manager\Environment` + `HKCU\Environment` (read-only; `REG_EXPAND_SZ` expanded;
   PATH = system + user) and fill in what the process lacks: variables it already has keep their value (a terminal
