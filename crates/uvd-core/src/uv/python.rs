@@ -372,6 +372,8 @@ fn dir_named(path: &Path, key: &str) -> bool {
 mod tests {
     use super::*;
 
+    // Windows-path fixtures: only the Windows tests below use them (see the note there).
+    #[cfg(windows)]
     const FIXTURES: [(&str, &str); 2] = [
         (
             "0.11.26",
@@ -383,6 +385,7 @@ mod tests {
         ),
     ];
 
+    #[cfg(windows)]
     fn ctx() -> ListContext {
         ListContext {
             cwd: Some(PathBuf::from(r"C:\Users\user")),
@@ -546,7 +549,12 @@ mod tests {
     #[test]
     fn find_output_is_trimmed_and_made_absolute() {
         let json = include_str!("../../tests/fixtures/0.13.13/python_find.txt");
-        assert!(parse_find(json, None).unwrap().ends_with("python.exe"));
+        // A Windows fixture: compare as text (on Unix the whole string is one path component).
+        let found = parse_find(json, None).unwrap();
+        assert!(
+            found.to_string_lossy().ends_with(r"\python.exe"),
+            "{found:?}"
+        );
         assert_eq!(
             parse_find("\n  rel/python3  \n", Some(Path::new("/home/me"))),
             Some(PathBuf::from("/home/me").join("rel/python3"))

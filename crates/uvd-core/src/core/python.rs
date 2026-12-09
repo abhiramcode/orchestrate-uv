@@ -142,6 +142,8 @@ mod tests {
     const INSTALLED: &str = include_str!("../../tests/fixtures/0.13.13/python_list_installed.json");
 
     /// The home dir as uv sees it: uv runs there and prints some paths relative to it.
+    // Only the Windows-path fixture tests use it (the fixtures were recorded on Windows).
+    #[cfg(windows)]
     fn home_env(home: &std::path::Path) -> EnvMap {
         let key = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
         EnvMap::from([(key.into(), home.as_os_str().to_owned())])

@@ -84,12 +84,16 @@ impl CommandSpec {
     /// Human-readable command line for previews, logs and errors (never executed). Arguments are quoted
     /// like `display_arg`, so a copied command also works in a terminal.
     pub fn display(&self) -> String {
-        let program = self
-            .program
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_else(|| self.program.display().to_string());
-        let mut out = program;
+        // The last path segment on either separator (the same on every OS), minus a `.exe` suffix
+        // only: `file_stem` would also cut `python3.11` down to `python3`.
+        let full = self.program.to_string_lossy();
+        let name = full.rsplit(['/', '\\']).next().unwrap_or(&full);
+        let name = if name.len() > 4 && name.to_ascii_lowercase().ends_with(".exe") {
+            &name[..name.len() - 4]
+        } else {
+            name
+        };
+        let mut out = name.to_owned();
         for arg in &self.args {
             out.push(' ');
             out.push_str(&display_arg(&arg.to_string_lossy()));
@@ -197,8 +201,13 @@ mod tests {
 
     #[test]
     fn display_strips_exe_extension() {
-        let spec = CommandSpec::new(r"C:\Users\me\.local\bin\uv.exe").arg("--version");
+        let spec = CommandSpec::new(r"C:\Users\me\.local\bin\uv.EXE").arg("--version");
         assert_eq!(spec.display(), "uv --version");
+        assert_eq!(CommandSpec::new("/home/me/.local/bin/uv").display(), "uv");
+        assert_eq!(
+            CommandSpec::new("/usr/bin/python3.11").display(),
+            "python3.11"
+        );
     }
 
     #[test]

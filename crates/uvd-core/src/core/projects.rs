@@ -52,8 +52,8 @@ impl Core {
 
     /// Stop watching a folder (nothing on disk changes).
     pub fn remove_watch_root(&self, path: &str) -> AppResult<ProjectsStore> {
-        let key = path_key(Path::new(path.trim()));
-        self.update_projects(|s| s.roots.retain(|r| path_key(Path::new(r)) != key))
+        let keys = removal_keys(path);
+        self.update_projects(|s| s.roots.retain(|r| !keys.contains(&path_key(Path::new(r)))))
     }
 
     /// Add one project folder (must contain `pyproject.toml`).
@@ -72,8 +72,11 @@ impl Core {
 
     /// Forget a project added on its own (nothing on disk changes).
     pub fn remove_project(&self, path: &str) -> AppResult<ProjectsStore> {
-        let key = path_key(Path::new(path.trim()));
-        self.update_projects(|s| s.projects.retain(|p| path_key(Path::new(p)) != key))
+        let keys = removal_keys(path);
+        self.update_projects(|s| {
+            s.projects
+                .retain(|p| !keys.contains(&path_key(Path::new(p))))
+        })
     }
 
     /// Scan every watched folder and summarize added projects. Read-only; runs off the async runtime.
@@ -305,6 +308,18 @@ impl Core {
 }
 
 /// Where the lock file and `.venv` live: the workspace root for members, else the project itself.
+/// The keys a stored path may match when removing: the path as given and, while it still exists,
+/// its canonical form. Stored paths are canonical (8.3 short names expanded on Windows, `/var` →
+/// `/private/var` on macOS), so the raw spelling alone can miss them. Read-only.
+fn removal_keys(path: &str) -> Vec<String> {
+    let raw = Path::new(path.trim());
+    let mut keys = vec![path_key(raw)];
+    if let Ok(canonical) = dunce::canonicalize(raw) {
+        keys.push(path_key(&canonical));
+    }
+    keys
+}
+
 fn env_home(dir: &Path) -> PathBuf {
     projects::find_workspace_root(dir).unwrap_or_else(|| dir.to_path_buf())
 }
@@ -354,6 +369,34 @@ mod tests {
             &root.join("solo/pyproject.toml"),
             "[project]\nname='solo'\ndependencies=['six>=1.16']\n",
         );
+    }
+
+    #[test]
+    fn removal_matches_the_stored_canonical_path() {
+        // Stored paths are canonical; a caller may name the same folder another way
+        // (here with `..`; on CI runners an 8.3 short name or macOS's /var → /private/var).
+        let tmp = tempfile::tempdir().unwrap();
+        layout(tmp.path());
+        let core = core_with(FakeRunner::new(), EnvMap::new(), None);
+        let root = tmp.path().to_str().unwrap();
+        let solo = tmp.path().join("solo");
+        core.add_watch_root(root).unwrap();
+        core.add_project(solo.to_str().unwrap()).unwrap();
+
+        let roundabout = |p: &Path| p.join("solo").join("..").display().to_string();
+        core.remove_watch_root(&roundabout(tmp.path())).unwrap();
+        core.remove_project(&format!("{}", solo.join(".").display()))
+            .unwrap();
+        let store = core.projects_store();
+        assert!(store.roots.is_empty(), "{:?}", store.roots);
+        assert!(store.projects.is_empty(), "{:?}", store.projects);
+
+        // A folder that no longer exists is still matched by its stored spelling.
+        core.add_project(solo.to_str().unwrap()).unwrap();
+        let stored = core.projects_store().projects[0].clone();
+        std::fs::remove_dir_all(&solo).unwrap();
+        core.remove_project(&stored).unwrap();
+        assert!(core.projects_store().projects.is_empty());
     }
 
     #[tokio::test]
